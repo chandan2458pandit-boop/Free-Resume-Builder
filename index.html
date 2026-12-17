@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Resume Maker</title>
-<meta name="claude:search" content="A resume maker and CV builder. Edit your details, add, remove and reorder sections and items, pick a color, font and text size, add a photo, undo changes, check for missing details, watch a live preview, download a PDF with clickable links, and save your work to a file and open it again.">
+<meta name="claude:search" content="A resume maker and CV builder. Edit your details, add, remove and reorder sections and items, pick a color, font and text size, add a photo, undo changes, check for missing details, watch a live preview, download a PDF with clickable links, and save or load a backup.">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#e8ecf1;--panel:#fff;--ink:#17212f;--line:#c5ced9;--accent:#1f5fae;--danger:#b3261e;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11161d;--panel:#1b222c;--ink:#e6ebf2;--line:#384353;--accent:#7fb0f0;--danger:#ff8a80;color-scheme:dark}}
@@ -34,63 +34,55 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;p
 #paper ul{padding-left:18px}
 .eh{display:flex;justify-content:space-between;gap:10px;font-weight:bold;margin-top:4px}
 #msg{width:100%;margin:0;min-height:1.4em}
-#login{position:fixed;inset:0;z-index:20;display:grid;overflow:auto;padding:16px;background:linear-gradient(-45deg,#14365f,#1f5fae,#1d6b4f,#5b3a8c);background-size:300% 300%;animation:flow 12s ease infinite}
-#login[hidden]{display:none}
-#card{position:relative;margin:auto;width:100%;max-width:340px;background:var(--panel);border-radius:14px;padding:24px;box-shadow:0 20px 50px #0006;animation:rise .8s cubic-bezier(.2,1.3,.4,1)}
-#card h2{margin:0 0 4px}
-#card button{width:100%;margin-top:6px}
-#login i{position:absolute;width:60px;height:80px;border-radius:6px;background:#ffffff26;animation:float 9s ease-in-out infinite}
-#card.shake{animation:shake .4s}
-#login.out{animation:leave .6s forwards}
-@keyframes flow{50%{background-position:100% 100%}}
-@keyframes rise{from{opacity:0;transform:translateY(60px) scale(.9)}}
-@keyframes float{50%{transform:translateY(-30px) rotate(12deg)}}
-@keyframes shake{25%,75%{transform:translateX(-10px)}50%{transform:translateX(10px)}}
-@keyframes leave{to{opacity:0;transform:scale(1.15)}}
-@media(prefers-reduced-motion:reduce){#login,#login *{animation-duration:.01s!important;animation-iteration-count:1!important}}
-#rating{position:fixed;inset:0;z-index:15;overflow:auto;background:var(--bg);padding:16px;animation:rise .5s}
-#rating[hidden]{display:none}
-#rating>div{max-width:480px;margin:auto}
-#stars button{font-size:32px;border:0;background:none;color:#e0a100;padding:4px}
+body,*{transition:background-color .25s ease,color .25s ease,border-color .25s ease,box-shadow .25s ease,transform .2s ease}
+.customer-rating{display:inline-flex;align-items:center;gap:8px;text-decoration:none;border:1px solid #ffb547;border-radius:999px;padding:8px 13px;background:linear-gradient(135deg,#ffb547,#ff7a59);color:#fff;font-weight:800;box-shadow:0 6px 18px rgba(255,122,89,.28);position:relative;overflow:hidden}
+.customer-rating::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.45) 50%,transparent 80%);transform:translateX(-120%);transition:transform .55s ease}
+.customer-rating:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 9px 22px rgba(255,122,89,.38)}
+.customer-rating:hover::after{transform:translateX(120%)}
+.customer-rating:active{transform:translateY(0) scale(.98)}
+.customer-rating:focus-visible{outline:3px solid rgba(31,95,174,.28);outline-offset:3px}
+.theme-toggle{border-radius:999px!important;padding:7px 12px!important;min-width:88px}
+@keyframes ratingPulse{0%,100%{box-shadow:0 6px 18px rgba(255,122,89,.28)}50%{box-shadow:0 8px 26px rgba(255,122,89,.5)}}
+.customer-rating{animation:ratingPulse 2.8s ease-in-out infinite}
+.rating-overlay{position:fixed;inset:0;z-index:1000;display:none;place-items:center;padding:18px;background:rgba(10,18,28,.62);backdrop-filter:blur(8px)}
+.rating-overlay.open{display:grid;animation:fadeIn .2s ease}
+.rating-modal{width:min(520px,100%);max-height:90vh;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 24px 70px rgba(0,0,0,.28);animation:modalIn .35s ease}
+.rating-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.rating-close{border-radius:50%!important;width:36px;height:36px;padding:0!important;font-size:18px}.rating-stars{display:flex;gap:8px;margin:16px 0}.rating-star{border:0!important;background:transparent!important;color:#aeb7c4!important;padding:2px!important;font-size:44px!important;line-height:1;transition:.18s ease}.rating-star:hover,.rating-star.active{color:#ffc14d!important;transform:scale(1.14) rotate(-4deg);text-shadow:0 5px 14px rgba(255,193,77,.35)}
+.rating-modal textarea{min-height:110px}.rating-submit{width:100%;background:linear-gradient(135deg,var(--accent),#557fd1)!important;border:0!important;color:#fff!important;padding:12px!important;font-weight:800}.rating-thanks{text-align:center;padding:18px 4px}.rating-thanks h2{margin:10px 0 6px;font-size:30px}.rating-thanks .check{width:74px;height:74px;margin:auto;border-radius:50%;display:grid;place-items:center;background:#def4e6;color:#18794e;font-size:38px}.rating-thanks p{color:var(--ink)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}@keyframes modalIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+@media(max-width:480px){.rating-modal{padding:18px}.rating-star{font-size:38px!important}}
+body.intro-active{overflow:hidden}
+.welcome-screen{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#edf4ff,#ffffff 58%,#dceaff);color:#17212f;transition:opacity .65s ease,visibility .65s ease,transform .65s ease}
+.welcome-screen.dark{background:linear-gradient(135deg,#101827,#18263a);color:#edf3fa}
+.welcome-screen.exit{opacity:0;visibility:hidden;transform:scale(1.04);pointer-events:none}
+.welcome-orb{position:absolute;border-radius:50%;filter:blur(2px);opacity:.55;animation:floatOrb 7s ease-in-out infinite}.welcome-orb.one{width:300px;height:300px;left:-110px;top:-100px;background:#86b7ff}.welcome-orb.two{width:220px;height:220px;right:-70px;bottom:-70px;background:#ffad79;animation-delay:-3s}.welcome-content{text-align:center;position:relative;padding:24px}.welcome-icon{width:92px;height:92px;margin:0 auto 20px;display:grid;place-items:center;border-radius:24px;background:linear-gradient(145deg,#2467c7,#6f9cf2);color:#fff;font-size:46px;box-shadow:0 18px 45px rgba(36,103,199,.32);animation:iconIn .8s cubic-bezier(.2,.8,.2,1) both}.welcome-content h2{font-size:clamp(34px,7vw,58px);margin:0 0 8px;letter-spacing:-1.5px;animation:textIn .8s .15s ease both}.welcome-content p{margin:0 0 24px;font-size:18px;opacity:.72;animation:textIn .8s .28s ease both}.enter-button{border:0;border-radius:999px;padding:12px 22px;background:linear-gradient(135deg,#2467c7,#557fd1);color:#fff;font-weight:900;box-shadow:0 10px 24px rgba(36,103,199,.28);cursor:pointer;animation:textIn .8s .42s ease both}.enter-button:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 14px 30px rgba(36,103,199,.38)}.enter-button:active{transform:scale(.96)}
+@keyframes floatOrb{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(18px,-24px) scale(1.08)}}@keyframes iconIn{from{opacity:0;transform:translateY(-30px) rotate(-12deg) scale(.7)}to{opacity:1;transform:none}}@keyframes textIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<div id="login" hidden>
-<i style="left:10%;top:12%"></i><i style="right:12%;top=20%;animation-delay:-3s"></i><i style="left:18%;bottom:10%;animation-delay:-6s"></i><i style="right:16%;bottom:14%;animation-delay:-1.5s"></i>
-<div id="card">
-<h2 id="ltitle">Sign in</h2>
-<p id="lnote" role="status"></p>
-<input id="user" type="email" placeholder="Email" aria-label="Email" autocomplete="username">
-<input id="code" inputmode="numeric" placeholder="6-digit code" aria-label="Reset code" hidden>
-<input id="pass" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password">
-<button id="go" class="main">Sign in</button>
-<button id="forgot">Forgot password?</button>
-<button id="swap">Create account</button>
+<div class="welcome-screen" id="welcomeScreen" aria-label="Welcome to Resume Maker">
+ <div class="welcome-orb one"></div><div class="welcome-orb two"></div>
+ <div class="welcome-content">
+  <div class="welcome-icon">📄</div>
+  <h2>Resume Maker</h2>
+  <p>Create, customize, save, and download your resume.</p>
+  <button class="enter-button" id="enterWebsite" type="button">Enter Website →</button>
+ </div>
 </div>
-</div>
-<div id="rating" hidden><div>
-<button id="back">Back to resume</button>
-<h2>Rate Resume Maker</h2>
-<p id="avg"></p>
-<div id="stars" role="group" aria-label="Your rating"></div>
-<textarea id="comment" maxlength="500" placeholder="Comment (optional, visible to other users)" aria-label="Comment"></textarea>
-<button id="send" class="main">Submit rating</button>
-<p id="rmsg" role="status"></p>
-<div id="reviews"></div>
-</div></div>
 <header>
 <h1>Resume Maker</h1>
-<button id="signout" hidden>Sign out</button>
 <button id="blank">Start blank</button>
 <button id="reset">Restore sample</button>
-<button id="save" title="Ctrl+S">Save file</button>
+<button id="save">Save file</button>
 <button id="load">Open file</button>
 <button id="undo" disabled>Undo</button>
 <button id="addphoto">Add photo</button>
 <button id="nophoto">Remove photo</button>
 <input id="photo" type="file" accept="image/*" hidden>
 <input id="file" type="file" accept=".json,application/json" hidden>
+<button id="themeToggle" class="theme-toggle" type="button">🌙 Dark</button>
 <button id="pdf" class="main">Download PDF</button>
+<button id="openRating" class="customer-rating" type="button" aria-label="Open customer rating">★ Customer Rating</button>
 <p id="msg" role="status"></p>
 <div id="tips" style="width:100%"></div>
 </header>
@@ -98,15 +90,40 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;p
 <div id="form"></div>
 <div id="paper" aria-label="Resume preview"></div>
 </main>
-<div style="padding:0 16px 16px;text-align:right"><button id="rate" class="main">Next: rate us</button></div>
+<div class="rating-overlay" id="ratingOverlay" role="dialog" aria-modal="true" aria-labelledby="ratingTitle">
+ <div class="rating-modal">
+  <div id="ratingFormView">
+   <div class="rating-head">
+    <h2 id="ratingTitle" style="margin:0">Customer Rating</h2>
+    <button class="rating-close" id="closeRating" type="button" aria-label="Close">×</button>
+   </div>
+   <p>How was your experience using Resume Maker?</p>
+   <div class="rating-stars" id="ratingStars" aria-label="Choose a rating">
+    <button class="rating-star" type="button" data-rating="1" aria-label="1 star">★</button>
+    <button class="rating-star" type="button" data-rating="2" aria-label="2 stars">★</button>
+    <button class="rating-star" type="button" data-rating="3" aria-label="3 stars">★</button>
+    <button class="rating-star" type="button" data-rating="4" aria-label="4 stars">★</button>
+    <button class="rating-star" type="button" data-rating="5" aria-label="5 stars">★</button>
+   </div>
+   <label for="ratingComment"><strong>Your comment</strong></label>
+   <textarea id="ratingComment" maxlength="500" placeholder="Tell us what you liked or how we can improve..."></textarea>
+   <button class="rating-submit" id="submitRating" type="button">Submit Rating</button>
+  </div>
+  <div class="rating-thanks" id="ratingThanks" hidden>
+   <div class="check">✓</div>
+   <h2>Thank You!</h2>
+   <p id="ratingThanksText">Thank you for using Resume Maker.</p>
+   <button id="closeThanks" class="rating-submit" type="button">Close</button>
+  </div>
+ </div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
 <script>
-const KEY="resume-maker-draft";
 const S=(heading,type,items)=>({heading,type,items});
 const E=(title,date,sub,points)=>({title,date,sub,points});
-const sample={name:"ARJUN MEHTA",title:"Frontend Developer | UI/UX Enthusiast | JavaScript Engineer",contact:"9876543210 | arjun.mehta@example.com | linkedin.com/in/arjun-mehta-demo",sections:[
+const sample={name:"ARJUN MEHTA",title:"Frontend Developer | UI/UX Enthusiast | JavaScript Engineer",contact:"9876543210 | arjun.mehta@example.com | linkedin.com/in/arjun-mehta-demo",rating:4,comment:"Strong portfolio with clear communication skills and relevant frontend experience.",sections:[
 S("Professional Summary","text",["Creative frontend developer with 3 years of experience building responsive, accessible web applications. Skilled in JavaScript, React, modern CSS, REST APIs, and translating product ideas into polished user interfaces. Known for collaborative problem-solving and a strong focus on performance and usability."]),
-S("Technical Skills","list",["Languages: JavaScript, HTML5, CSS3, TypeScript.","Frameworks: React, Next.js, Bootstrap, Tailwind CSS, Node.js.","Tools: Git, GitHub, Figma, VS Code, Postman, Chrome DevTools.","Databases: MongoDB, Firebase, MySQL.","Practices: Responsive Design, Accessibility, REST APIs, Agile/Scrum, Component-Based Development.","Testing: Jest, React Testing Library, Browser Testing.","Cloud: Netlify, Vercel, GitHub Actions, Basic AWS Services."]),
+S("Technical Skills","list",["Languages: JavaScript, HTML5, CSS3, TypeScript, Python.","Frameworks: React, Next.js, Bootstrap, Tailwind CSS, Node.js.","Tools: Git, GitHub, Figma, VS Code, Postman, Chrome DevTools.","Databases: MongoDB, Firebase, MySQL.","Practices: Responsive Design, Accessibility, REST APIs, Agile/Scrum, Component-Based Development.","Testing: Jest, React Testing Library, Browser Testing.","Cloud: Netlify, Vercel, GitHub Actions, Basic AWS Services."]),
 S("Professional Experience","entries",[E("Frontend Developer","NovaWeb Studio | 2024–Present","Bangalore, India","Built responsive React dashboards used by more than 20,000 customers.\nImproved page load time by 32% through code splitting and image optimization.\nCollaborated with designers and backend developers to deliver accessible product features."),E("Web Development Intern","PixelCraft Solutions | 2023–2024","Pune, India","Developed reusable UI components using React and Tailwind CSS.\nFixed cross-browser issues and created automated interface tests.\nCreated API integrations and maintained project documentation.")]),
 S("Technical Projects & Practical Labs","list",["TaskFlow Dashboard: Developed a project management dashboard with React, Firebase authentication, drag-and-drop tasks, and real-time updates.","Shoply Store: Built a responsive e-commerce interface with product filtering, cart functionality, and Stripe-ready checkout components.","Weather Explorer: Created a location-based weather application using the OpenWeather API and local storage preferences.","Portfolio Website: Designed and deployed a modern portfolio with animated sections, dark mode, and responsive layouts."]),
 S("Education","entries",[E("Bachelor of Science in Computer Science","2020–2023 | 82%","Sunrise Institute of Technology",""),E("Higher Secondary Certificate","2018–2020 | 78%","Green Valley Senior College","")]),
@@ -115,11 +132,11 @@ S("Achievements and Certifications","list",["Winner of the 2024 University Web I
 S("Soft Skills","text",["Communication, Team Collaboration, Creative Problem-Solving, Time Management, Adaptability, Attention to Detail."]),
 S("Hobbies and Interests","text",["UI design, open-source projects, photography, traveling, reading technology blogs, and playing badminton."])]};
 const copy=o=>JSON.parse(JSON.stringify(o));
+const KEY="resume-maker";
 let data=copy(sample);
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.sections)data=s}catch(e){}
 const $=id=>document.getElementById(id);
 function el(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
-function changed(){localStorage.setItem(KEY,JSON.stringify(data));queueSave();preview();check()}
+function changed(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}preview();check()}
 function field(obj,key,label,multi){const n=el(multi?"textarea":"input");n.value=obj[key];n.placeholder=label;n.setAttribute("aria-label",label);n.oninput=()=>{obj[key]=n.value;changed()};return n}
 const past=[];
 function remember(){past.push(JSON.stringify(data));if(past.length>30)past.shift();document.getElementById("undo").disabled=false}
@@ -135,9 +152,9 @@ function form(){
  const f=$("form");f.textContent="";
  const top=el("div","","box");
  top.append(field(data,"name","Full name"),field(data,"title","Job title"),field(data,"contact","Phone | Email | Link",true));
+ const pick=(key,name,list)=>{const s=el("select");s.setAttribute("aria-label",name);list.forEach(([v,t])=>{const o=el("option",t);o.value=v;s.append(o)});s.value=data[key]==null?list[0][0]:String(data[key]);s.onchange=()=>{data[key]=key==="rating"?Number(s.value):s.value;changed()};return s};
  const opts=el("div","","row");
- const pick=(key,name,list)=>{const s=el("select");s.setAttribute("aria-label",name);list.forEach(([v,t])=>{const o=el("option",t);o.value=v;s.append(o)});s.value=data[key]||list[0][0];s.onchange=()=>{data[key]=s.value;changed()};return s};
- opts.append(pick("color","Heading color",[["#000000","Black headings"],["#1f4e8c","Blue headings"],["#1d6b4f","Green headings"],["#8a2432","Maroon headings"]]),pick("font","Font",[["helvetica","Arial style"],["times","Times style"]]),pick("size","Text size",[["1","Normal text"],["0.9","Small text (fit more)"],["1.1","Large text"]]));
+ opts.append(pick("color","Heading color",[["#000000","Black headings"],["#1f4e8c","Blue headings"],["#1d6b4f","Green headings"],["#8a2432","Maroon headings"]]),pick("font","Font",[["helvetica","Arial style"],["times","Times style"]]),pick("size","Font size",[["0.85","Very small (11px)"],["0.92","Small (12px)"],["1","Normal (13px)"],["1.08","Large (14px)"],["1.15","Extra large (15px)"] ]));
  top.append(opts);f.append(top);
  data.sections.forEach((s,i)=>{
   const box=el("div","","box"),row=el("div","","row");
@@ -152,9 +169,6 @@ function form(){
   });
   const add=btn("+ Add item",()=>s.items.push(newItem(s.type)));add.style.marginTop="8px";box.append(add);f.append(box);
  });
- const row=el("div","","row"),sel=el("select");sel.setAttribute("aria-label","New section style");
- [["list","Bullet list (skills, certificates)"],["entries","Entries (jobs, education, projects)"],["text","Paragraph"]].forEach(([v,t])=>{const o=el("option",t);o.value=v;sel.append(o)});
- row.append(sel,btn("+ Add section",()=>data.sections.push(S("New Section",sel.value,[newItem(sel.value)]))));f.append(row);
 }
 const lines=t=>t.split("\n").filter(x=>x.trim());
 const label=t=>{const m=t.match(/^([^:]{1,45}:)(\s.*)$/s);return m?[[m[1],true],[m[2],false]]:[[t,false]]};
@@ -179,8 +193,8 @@ function preview(){
  p.append(head);
  data.sections.forEach(s=>{
   p.append(el("h3",s.heading));
-  if(s.type==="list")p.append(bullets(s.items));
-  else if(s.type==="text")s.items.forEach(t=>p.append(el("p",t)));
+  if(s.type=== "list")p.append(bullets(s.items));
+  else if(s.type=== "text")s.items.forEach(t=>p.append(el("p",t)));
   else s.items.forEach(e=>{const h=el("div","","eh");h.append(el("span",e.title),el("span",e.date));p.append(h);if(e.sub)p.append(el("p",e.sub));p.append(bullets(lines(e.points)))});
  });
 }
@@ -203,7 +217,7 @@ function makePdf(){
   let cx=x;
   parts.forEach(([text,b])=>{font(b);text.split(/(\s+)/).forEach(w=>{
    if(!w)return;const space=!w.trim();if(space)w=" ";
-   d.splitTextToSize(w, R-x).forEach(piece=>{
+   d.splitTextToSize(w,R-x).forEach(piece=>{
     const wd=d.getTextWidth(piece);
     if(cx+wd>R&&cx>x){y+=4.4*k;room(4.5);cx=x;if(space)return}
     d.text(piece,cx,y);cx+=wd;
@@ -215,7 +229,7 @@ function makePdf(){
  if(photo()){d.addImage(photo(),"JPEG",R-24,9,24,28.8);y=Math.max(y,41)}
  data.sections.forEach(s=>{
   y+=2;room(14);font(true,11);d.setTextColor(color);d.setDrawColor(color);d.text(s.heading.toUpperCase(),L,y);d.setTextColor("#000000");y+=1.5;d.setLineWidth(.4);d.line(L,y,R,y);y+=4.5*k;
-  if(s.type!=="entries")s.items.filter(t=>t.trim()).forEach(t=>s.type==="list"?rich(label(t),L+5,true):lines(t).forEach(x=>rich([[x,false]],L)));
+  if(s.type!=="entries")s.items.filter(t=>t.trim()).forEach(t=>s.type=== "list"?rich(label(t),L+5,true):lines(t).forEach(x=>rich([[x,false]],L)));
   else s.items.forEach(e=>{
    font(true);const dw=d.getTextWidth(e.date),head=d.splitTextToSize(e.title,W-dw-5);
    room(9);d.text(e.date,R,y,{align:"right"});head.forEach(h=>{room(4.5);d.text(h,L,y);y+=4.6*k});
@@ -236,35 +250,49 @@ $("pdf").onclick=async()=>{
   else if(!window.claude){const a=el("a");a.href=URL.createObjectURL(blob);a.download=filename;a.click()}
   else{msg.textContent="Downloading isn’t available in this view. Open the page signed in to Claude.";return}
   msg.textContent="PDF ready.";
-  setTimeout(()=>$("rate").click(),1200);
  }catch(e){msg.textContent="The PDF wasn’t saved. Press Download PDF to try again."}
 };
 $("save").onclick=async()=>{
  const msg=$("msg");
  try{
-  const blob=new Blob([JSON.stringify(data)],{type:"application/json"}),filename=(data.name.trim().replace(/[^\w]+/g,"_")||"My")+"_Resume.json",dl=await downloads;
-  if(dl)await dl.save({filename,data:blob});
-  else if(!window.claude){const a=el("a");a.href=URL.createObjectURL(blob);a.download=filename;a.click()}
-  else{msg.textContent="Downloading isn’t available in this view.";return}
-  msg.textContent="File saved. Use Open file to edit it again.";
- }catch(e){msg.textContent="The file wasn’t saved. Press Save file to try again."}
+  const json=JSON.stringify(data,null,2);
+  const name=(data.name.trim().replace(/[^\w]+/g,"_")||"resume")+".json";
+  if(window.showSaveFilePicker){
+   const handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:"Resume backup",accept:{"application/json":[".json"]}}]});
+   const stream=await handle.createWritable();await stream.write(json);await stream.close();
+  }else{
+   const blob=new Blob([json],{type:"application/json"}),dl=await downloads;
+   if(dl)await dl.save({filename:name,data:blob});
+   else{const a=el("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+  }
+  msg.textContent="File saved.";
+ }catch(e){if(e.name!=="AbortError")msg.textContent="The file wasn’t saved. Try again."}
 };
-document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();if($("login").hidden&&$("rating").hidden)$("save").click()}});
-$("load").onclick=()=>$("file").click();
-$("file").onchange=async()=>{
+$("load").onclick=async()=>{
+ if(window.showOpenFilePicker){
+  try{
+   const [handle]=await window.showOpenFilePicker({multiple:false,types:[{description:"Resume backup",accept:{"application/json":[".json"]}}]});
+   await loadResume(await (await handle.getFile()).text(),"File opened.");
+  }catch(e){if(e.name!=="AbortError")$("msg").textContent="That file couldn’t be opened."}
+ }else $("file").click();
+};
+async function loadResume(text,successMessage){
  const old=data;
  try{
-  const d=JSON.parse(await $("file").files[0].text());
+  const d=JSON.parse(text);
   if(typeof d.name!=="string"||!Array.isArray(d.sections))throw 0;
-  data=d;form();changed();$("msg").textContent="File opened.";
- }catch(e){data=old;form();changed();$("msg").textContent="That isn’t a saved resume. Choose a .json file made with Save file."}
+  remember();data=d;form();changed();$("msg").textContent=successMessage;
+ }catch(e){data=old;form();changed();$("msg").textContent="That file isn’t a resume backup. Choose a valid .json resume file."}
+}
+$("file").onchange=async()=>{
+ if($("file").files[0])await loadResume(await $("file").files[0].text(),"File opened.");
  $("file").value="";
 };
 let armed;
 function twice(id,make){const b=$(id),name=b.textContent;b.onclick=()=>{
  if(armed!==b){armed=b;b.textContent="Click again to replace";setTimeout(()=>{b.textContent=name;if(armed===b)armed=null},3000);return}
  armed=null;b.textContent=name;remember();data=make();form();changed()}}
-twice("blank",()=>({name:"",title:"",contact:"",sections:[S("Professional Summary","text",[""]),S("Skills","list",[""]),S("Experience","entries",[newItem("entries")]),S("Education","entries",[newItem("entries")])]}));
+twice("blank",()=>({name:"",title:"",contact:"",rating:0,comment:"",sections:[S("Professional Summary","text",[""]),S("Skills","list",[""]),S("Experience","entries",[newItem("entries")]),S("Education","entries",[newItem("entries")])]}));
 twice("reset",()=>copy(sample));
 $("undo").onclick=()=>{if(!past.length)return;data=JSON.parse(past.pop());$("undo").disabled=!past.length;form();changed()};
 $("addphoto").onclick=()=>$("photo").click();
@@ -278,68 +306,58 @@ $("photo").onchange=async()=>{
  }catch(e){$("msg").textContent="That photo couldn’t be read. Choose a JPG or PNG."}
  $("photo").value="";
 };
+const themeToggle=$("themeToggle");
+function applyTheme(theme){
+ document.documentElement.dataset.theme=theme;
+ themeToggle.textContent=theme=== "dark"?"☀️ Light":"🌙 Dark";
+ themeToggle.setAttribute("aria-label","Switch to "+(theme=== "dark"?"light":"dark")+" theme");
+}
+const savedTheme=localStorage.getItem("resumeTheme");
+const initialTheme=savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+applyTheme(initialTheme);
+themeToggle.onclick=()=>{const theme=document.documentElement.dataset.theme=== "dark"?"light":"dark";localStorage.setItem("resumeTheme",theme);applyTheme(theme);$("welcomeScreen").classList.toggle("dark",theme=== "dark")};
+const welcomeScreen=$("welcomeScreen");welcomeScreen.classList.toggle("dark",initialTheme=== "dark");document.body.classList.add("intro-active");
+function enterWebsite(){welcomeScreen.classList.add("exit");document.body.classList.remove("intro-active")}
+$("enterWebsite").onclick=enterWebsite;
+document.addEventListener("keydown",e=>{if(e.key=== "Enter"&&!welcomeScreen.classList.contains("exit"))enterWebsite()});
+setTimeout(()=>{if(!welcomeScreen.classList.contains("exit"))enterWebsite()},4200);
 form();preview();check();
-async function api(path,method="GET",payload){
- const r=await fetch("/api/"+path,{method,headers:{"Content-Type":"application/json"},body:payload&&JSON.stringify(payload)});
- const j=await r.json().catch(()=>({}));
- if(!r.ok)throw Error(j.error||"The server had a problem. Try again.");
- return j;
+let selectedRating=0;
+const ratingOverlay=$("ratingOverlay"),ratingStars=[...document.querySelectorAll(".rating-star")];
+function paintRating(value){ratingStars.forEach((star,i)=>star.classList.toggle("active",i<value))}
+$("openRating").onclick=()=>{ratingOverlay.classList.add("open");document.body.style.overflow="hidden";ratingStars[0].focus()};
+function closeRating(){
+ ratingOverlay.classList.remove("open");document.body.style.overflow="";
+ selectedRating=0;paintRating(0);$("ratingComment").value="";
+ $("ratingFormView").hidden=false;$("ratingThanks").hidden=true;
 }
-let timer,pending=false;
-async function flush(){
- clearTimeout(timer);if(!pending)return;
- try{await api("resume","PUT",data);pending=false}
- catch(e){$("msg").textContent="Not saved to the server. Check that it is running and you are signed in."}
-}
-function queueSave(){pending=true;clearTimeout(timer);timer=setTimeout(flush,600)}
-const lock=on=>["header","main","#rate"].forEach(t=>document.querySelector(t).inert=on);
-let mode="login";
-const MODES={login:["Sign in","Sign in","Welcome back."],register:["Create account","Create account","Your resume is saved to your account."],forgot:["Forgot password","Send code","Enter your account email."],reset:["Reset password","Change password","If that account exists, a code is in the server terminal."]};
-function show(m,note){
- mode=m;const [title,go,text]=MODES[m];
- $("ltitle").textContent=title;$("go").textContent=go;$("lnote").textContent=note||text;
- $("pass").hidden=m==="forgot";$("pass").value="";$("pass").placeholder=m==="reset"?"New password":"Password";
- $("code").hidden=m!=="reset";$("code").value="";
- $("forgot").hidden=m!=="login";$("swap").textContent=m==="login"?"Create account":"Back to sign in";
- $("login").className="";$("login").hidden=false;lock(true);
-}
-function wrong(text){$("lnote").textContent=text;const c=$("card");c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake")}
-async function enter(){
- const saved=(await api("resume")).resume;
- data=saved||copy(sample);past.length=0;$("undo").disabled=true;$("msg").textContent="";form();preview();check();
- $("login").className="out";lock(false);setTimeout(()=>{if($("login").className)$("login").hidden=true},600);
-}
-$("go").onclick=async()=>{
- const email=$("user").value,password=$("pass").value,code=$("code").value;
- $("go").disabled=true;
- try{
-  const result=await api(mode,"POST",{email,password,code});
-  if(mode=== "forgot")show("reset",result.code?"Development reset code: "+result.code:"If that account exists, check the server terminal for the code.");
-  else if(mode=== "reset")show("login","Password changed. Sign in with the new one.");
-  else await enter();
- }catch(e){wrong(e.message)}
- $("go").disabled=false;
+$("closeRating").onclick=closeRating;
+$("closeThanks").onclick=closeRating;
+ratingOverlay.onclick=e=>{if(e.target===ratingOverlay)closeRating()};
+document.addEventListener("keydown",e=>{if(e.key=== "Escape"&&ratingOverlay.classList.contains("open"))closeRating()});
+ratingStars.forEach(star=>{
+ star.onclick=()=>{selectedRating=Number(star.dataset.rating);paintRating(selectedRating)};
+ star.onmouseenter=()=>paintRating(Number(star.dataset.rating));
+});
+$("ratingStars").onmouseleave=()=>paintRating(selectedRating);
+$("submitRating").onclick=()=>{
+ if(!selectedRating){$("ratingStars").setAttribute("aria-label","Please choose at least one star");ratingStars[0].focus();return}
+ const comment=$("ratingComment").value.trim();let saved=[];
+ try{saved=JSON.parse(localStorage.getItem("customerRatings")||"[]")}catch(e){saved=[]}
+ saved.push({rating:selectedRating,comment,date:new Date().toISOString()});
+ try{localStorage.setItem("customerRatings",JSON.stringify(saved))}catch(e){}
+ $("ratingThanksText").textContent="Thank you for rating us "+selectedRating+" out of 5 and for using Resume Maker!";
+ $("ratingFormView").hidden=true;
+ $("ratingThanks").hidden=false;
 };
-["user","pass","code"].forEach(id=>$(id).onkeydown=e=>{if(e.key==="Enter")$("go").click()});
-$("forgot").onclick=()=>show("forgot");
-$("swap").onclick=()=>show(mode==="login"?"register":"login");
-$("signout").onclick=async()=>{await flush();try{await api("logout","POST")}catch(e){}show("login")};
-let stars=0;
-function paint(){[...$("stars").children].forEach((b,i)=>{b.textContent=i<stars?"★":"☆";b.setAttribute("aria-pressed",i<stars)})}
-for(let i=1;i<=5;i++){const b=el("button");b.setAttribute("aria-label",i+" stars");b.onclick=()=>{stars=i;paint()};$("stars").append(b)}
-paint();
-function showRatings(r){
- $("avg").textContent=r.count?"Average "+r.average+" out of 5 from "+r.count+" rating(s).":"No ratings yet.";
- $("reviews").textContent="";r.reviews.forEach(x=>$("reviews").append(el("p","★".repeat(x.stars)+" "+x.comment,"box")));
-}
-$("rate").onclick=async()=>{
- $("rating").hidden=false;lock(true);$("rmsg").textContent="";$("comment").value="";stars=0;paint();
- try{showRatings(await api("ratings"))}catch(e){$("rmsg").textContent=e.message}
-};
-$("back").onclick=()=>{$("rating").hidden=true;lock(false)};
-$("send").onclick=async()=>{
- try{showRatings(await api("ratings","POST",{stars,comment:$("comment").value}));$("rmsg").textContent="Thanks for your rating."}
- catch(e){$("rmsg").textContent=e.message}
+$("closeRating").addEventListener("click",()=>{
+ selectedRating=0;paintRating(0);$("ratingComment").value="";
+ $("ratingFormView").hidden=false;$("ratingThanks").hidden=true;
+});
+document.getElementById("enterIntro").onclick=function(){
+ document.getElementById("welcomeScreen").classList.add("exit");
+ setTimeout(()=>{document.getElementById("welcomeScreen").remove()},650);
+ document.body.classList.remove("intro-active");
 };
 </script>
 </body>
