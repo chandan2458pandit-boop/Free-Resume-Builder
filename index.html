@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Resume Maker</title>
-<meta name="claude:search" content="A resume maker and CV builder. Edit your details, add, remove and reorder sections and items, pick a color, font and text size, add a photo, undo changes, check for missing details, watch a live preview, download a PDF with clickable links, and save or load a backup.">
+<meta name="claude:search" content="A resume maker and CV builder. Edit your details, add, remove and reorder sections and items, pick a color, font and text size, add a photo, undo changes, check for missing details, watch a live preview, download a PDF with clickable links, and save your work to a file and open it again.">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#e8ecf1;--panel:#fff;--ink:#17212f;--line:#c5ced9;--accent:#1f5fae;--danger:#b3261e;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11161d;--panel:#1b222c;--ink:#e6ebf2;--line:#384353;--accent:#7fb0f0;--danger:#ff8a80;color-scheme:dark}}
@@ -34,15 +34,57 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;p
 #paper ul{padding-left:18px}
 .eh{display:flex;justify-content:space-between;gap:10px;font-weight:bold;margin-top:4px}
 #msg{width:100%;margin:0;min-height:1.4em}
+#login{position:fixed;inset:0;z-index:20;display:grid;overflow:auto;padding:16px;background:linear-gradient(-45deg,#14365f,#1f5fae,#1d6b4f,#5b3a8c);background-size:300% 300%;animation:flow 12s ease infinite}
+#login[hidden]{display:none}
+#card{position:relative;margin:auto;width:100%;max-width:340px;background:var(--panel);border-radius:14px;padding:24px;box-shadow:0 20px 50px #0006;animation:rise .8s cubic-bezier(.2,1.3,.4,1)}
+#card h2{margin:0 0 4px}
+#card button{width:100%;margin-top:6px}
+#login i{position:absolute;width:60px;height:80px;border-radius:6px;background:#ffffff26;animation:float 9s ease-in-out infinite}
+#card.shake{animation:shake .4s}
+#login.out{animation:leave .6s forwards}
+@keyframes flow{50%{background-position:100% 100%}}
+@keyframes rise{from{opacity:0;transform:translateY(60px) scale(.9)}}
+@keyframes float{50%{transform:translateY(-30px) rotate(12deg)}}
+@keyframes shake{25%,75%{transform:translateX(-10px)}50%{transform:translateX(10px)}}
+@keyframes leave{to{opacity:0;transform:scale(1.15)}}
+@media(prefers-reduced-motion:reduce){#login,#login *{animation-duration:.01s!important;animation-iteration-count:1!important}}
+#rating{position:fixed;inset:0;z-index:15;overflow:auto;background:var(--bg);padding:16px;animation:rise .5s}
+#rating[hidden]{display:none}
+#rating>div{max-width:480px;margin:auto}
+#stars button{font-size:32px;border:0;background:none;color:#e0a100;padding:4px}
 </style>
 </head>
 <body>
+<div id="login" hidden>
+<i style="left:10%;top:12%"></i><i style="right:12%;top=20%;animation-delay:-3s"></i><i style="left:18%;bottom:10%;animation-delay:-6s"></i><i style="right:16%;bottom:14%;animation-delay:-1.5s"></i>
+<div id="card">
+<h2 id="ltitle">Sign in</h2>
+<p id="lnote" role="status"></p>
+<input id="user" type="email" placeholder="Email" aria-label="Email" autocomplete="username">
+<input id="code" inputmode="numeric" placeholder="6-digit code" aria-label="Reset code" hidden>
+<input id="pass" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password">
+<button id="go" class="main">Sign in</button>
+<button id="forgot">Forgot password?</button>
+<button id="swap">Create account</button>
+</div>
+</div>
+<div id="rating" hidden><div>
+<button id="back">Back to resume</button>
+<h2>Rate Resume Maker</h2>
+<p id="avg"></p>
+<div id="stars" role="group" aria-label="Your rating"></div>
+<textarea id="comment" maxlength="500" placeholder="Comment (optional, visible to other users)" aria-label="Comment"></textarea>
+<button id="send" class="main">Submit rating</button>
+<p id="rmsg" role="status"></p>
+<div id="reviews"></div>
+</div></div>
 <header>
 <h1>Resume Maker</h1>
+<button id="signout" hidden>Sign out</button>
 <button id="blank">Start blank</button>
 <button id="reset">Restore sample</button>
-<button id="save">Save backup</button>
-<button id="load">Load backup</button>
+<button id="save" title="Ctrl+S">Save file</button>
+<button id="load">Open file</button>
 <button id="undo" disabled>Undo</button>
 <button id="addphoto">Add photo</button>
 <button id="nophoto">Remove photo</button>
@@ -56,13 +98,15 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;p
 <div id="form"></div>
 <div id="paper" aria-label="Resume preview"></div>
 </main>
+<div style="padding:0 16px 16px;text-align:right"><button id="rate" class="main">Next: rate us</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
 <script>
+const KEY="resume-maker-draft";
 const S=(heading,type,items)=>({heading,type,items});
 const E=(title,date,sub,points)=>({title,date,sub,points});
 const sample={name:"ARJUN MEHTA",title:"Frontend Developer | UI/UX Enthusiast | JavaScript Engineer",contact:"9876543210 | arjun.mehta@example.com | linkedin.com/in/arjun-mehta-demo",sections:[
 S("Professional Summary","text",["Creative frontend developer with 3 years of experience building responsive, accessible web applications. Skilled in JavaScript, React, modern CSS, REST APIs, and translating product ideas into polished user interfaces. Known for collaborative problem-solving and a strong focus on performance and usability."]),
-S("Technical Skills","list",["Languages: JavaScript, HTML5, CSS3, TypeScript, Python.","Frameworks: React, Next.js, Bootstrap, Tailwind CSS, Node.js.","Tools: Git, GitHub, Figma, VS Code, Postman, Chrome DevTools.","Databases: MongoDB, Firebase, MySQL.","Practices: Responsive Design, Accessibility, REST APIs, Agile/Scrum, Component-Based Development.","Testing: Jest, React Testing Library, Browser Testing.","Cloud: Netlify, Vercel, GitHub Actions, Basic AWS Services."]),
+S("Technical Skills","list",["Languages: JavaScript, HTML5, CSS3, TypeScript.","Frameworks: React, Next.js, Bootstrap, Tailwind CSS, Node.js.","Tools: Git, GitHub, Figma, VS Code, Postman, Chrome DevTools.","Databases: MongoDB, Firebase, MySQL.","Practices: Responsive Design, Accessibility, REST APIs, Agile/Scrum, Component-Based Development.","Testing: Jest, React Testing Library, Browser Testing.","Cloud: Netlify, Vercel, GitHub Actions, Basic AWS Services."]),
 S("Professional Experience","entries",[E("Frontend Developer","NovaWeb Studio | 2024–Present","Bangalore, India","Built responsive React dashboards used by more than 20,000 customers.\nImproved page load time by 32% through code splitting and image optimization.\nCollaborated with designers and backend developers to deliver accessible product features."),E("Web Development Intern","PixelCraft Solutions | 2023–2024","Pune, India","Developed reusable UI components using React and Tailwind CSS.\nFixed cross-browser issues and created automated interface tests.\nCreated API integrations and maintained project documentation.")]),
 S("Technical Projects & Practical Labs","list",["TaskFlow Dashboard: Developed a project management dashboard with React, Firebase authentication, drag-and-drop tasks, and real-time updates.","Shoply Store: Built a responsive e-commerce interface with product filtering, cart functionality, and Stripe-ready checkout components.","Weather Explorer: Created a location-based weather application using the OpenWeather API and local storage preferences.","Portfolio Website: Designed and deployed a modern portfolio with animated sections, dark mode, and responsive layouts."]),
 S("Education","entries",[E("Bachelor of Science in Computer Science","2020–2023 | 82%","Sunrise Institute of Technology",""),E("Higher Secondary Certificate","2018–2020 | 78%","Green Valley Senior College","")]),
@@ -71,11 +115,11 @@ S("Achievements and Certifications","list",["Winner of the 2024 University Web I
 S("Soft Skills","text",["Communication, Team Collaboration, Creative Problem-Solving, Time Management, Adaptability, Attention to Detail."]),
 S("Hobbies and Interests","text",["UI design, open-source projects, photography, traveling, reading technology blogs, and playing badminton."])]};
 const copy=o=>JSON.parse(JSON.stringify(o));
-const KEY="resume-maker";
 let data=copy(sample);
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.sections)data=s}catch(e){}
 const $=id=>document.getElementById(id);
 function el(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
-function changed(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}preview();check()}
+function changed(){localStorage.setItem(KEY,JSON.stringify(data));queueSave();preview();check()}
 function field(obj,key,label,multi){const n=el(multi?"textarea":"input");n.value=obj[key];n.placeholder=label;n.setAttribute("aria-label",label);n.oninput=()=>{obj[key]=n.value;changed()};return n}
 const past=[];
 function remember(){past.push(JSON.stringify(data));if(past.length>30)past.shift();document.getElementById("undo").disabled=false}
@@ -93,7 +137,7 @@ function form(){
  top.append(field(data,"name","Full name"),field(data,"title","Job title"),field(data,"contact","Phone | Email | Link",true));
  const opts=el("div","","row");
  const pick=(key,name,list)=>{const s=el("select");s.setAttribute("aria-label",name);list.forEach(([v,t])=>{const o=el("option",t);o.value=v;s.append(o)});s.value=data[key]||list[0][0];s.onchange=()=>{data[key]=s.value;changed()};return s};
- opts.append(pick("color","Heading color",[["#000000","Black headings"],["#1f4e8c","Blue headings"],["#1d6b4f","Green headings"],["#8a2432","Maroon headings"]]),pick("font","Font",[["helvetica","Arial style"],["times","Times style"]]),pick("size","Font size",[["0.85","Very small (11px)"],["0.92","Small (12px)"],["1","Normal (13px)"],["1.08","Large (14px)"],["1.15","Extra large (15px)"]]));
+ opts.append(pick("color","Heading color",[["#000000","Black headings"],["#1f4e8c","Blue headings"],["#1d6b4f","Green headings"],["#8a2432","Maroon headings"]]),pick("font","Font",[["helvetica","Arial style"],["times","Times style"]]),pick("size","Text size",[["1","Normal text"],["0.9","Small text (fit more)"],["1.1","Large text"]]));
  top.append(opts);f.append(top);
  data.sections.forEach((s,i)=>{
   const box=el("div","","box"),row=el("div","","row");
@@ -159,7 +203,7 @@ function makePdf(){
   let cx=x;
   parts.forEach(([text,b])=>{font(b);text.split(/(\s+)/).forEach(w=>{
    if(!w)return;const space=!w.trim();if(space)w=" ";
-   d.splitTextToSize(w,R-x).forEach(piece=>{
+   d.splitTextToSize(w, R-x).forEach(piece=>{
     const wd=d.getTextWidth(piece);
     if(cx+wd>R&&cx>x){y+=4.4*k;room(4.5);cx=x;if(space)return}
     d.text(piece,cx,y);cx+=wd;
@@ -192,26 +236,28 @@ $("pdf").onclick=async()=>{
   else if(!window.claude){const a=el("a");a.href=URL.createObjectURL(blob);a.download=filename;a.click()}
   else{msg.textContent="Downloading isn’t available in this view. Open the page signed in to Claude.";return}
   msg.textContent="PDF ready.";
+  setTimeout(()=>$("rate").click(),1200);
  }catch(e){msg.textContent="The PDF wasn’t saved. Press Download PDF to try again."}
 };
 $("save").onclick=async()=>{
  const msg=$("msg");
  try{
-  const blob=new Blob([JSON.stringify(data)],{type:"application/json"}),filename="resume-backup.json",dl=await downloads;
+  const blob=new Blob([JSON.stringify(data)],{type:"application/json"}),filename=(data.name.trim().replace(/[^\w]+/g,"_")||"My")+"_Resume.json",dl=await downloads;
   if(dl)await dl.save({filename,data:blob});
   else if(!window.claude){const a=el("a");a.href=URL.createObjectURL(blob);a.download=filename;a.click()}
   else{msg.textContent="Downloading isn’t available in this view.";return}
-  msg.textContent="Backup saved.";
- }catch(e){msg.textContent="The backup wasn’t saved. Try again."}
+  msg.textContent="File saved. Use Open file to edit it again.";
+ }catch(e){msg.textContent="The file wasn’t saved. Press Save file to try again."}
 };
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();if($("login").hidden&&$("rating").hidden)$("save").click()}});
 $("load").onclick=()=>$("file").click();
 $("file").onchange=async()=>{
  const old=data;
  try{
   const d=JSON.parse(await $("file").files[0].text());
   if(typeof d.name!=="string"||!Array.isArray(d.sections))throw 0;
-  data=d;form();changed();$("msg").textContent="Backup loaded.";
- }catch(e){data=old;form();changed();$("msg").textContent="That file isn’t a resume backup. Choose a resume-backup.json file."}
+  data=d;form();changed();$("msg").textContent="File opened.";
+ }catch(e){data=old;form();changed();$("msg").textContent="That isn’t a saved resume. Choose a .json file made with Save file."}
  $("file").value="";
 };
 let armed;
@@ -233,6 +279,68 @@ $("photo").onchange=async()=>{
  $("photo").value="";
 };
 form();preview();check();
+async function api(path,method="GET",payload){
+ const r=await fetch("/api/"+path,{method,headers:{"Content-Type":"application/json"},body:payload&&JSON.stringify(payload)});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw Error(j.error||"The server had a problem. Try again.");
+ return j;
+}
+let timer,pending=false;
+async function flush(){
+ clearTimeout(timer);if(!pending)return;
+ try{await api("resume","PUT",data);pending=false}
+ catch(e){$("msg").textContent="Not saved to the server. Check that it is running and you are signed in."}
+}
+function queueSave(){pending=true;clearTimeout(timer);timer=setTimeout(flush,600)}
+const lock=on=>["header","main","#rate"].forEach(t=>document.querySelector(t).inert=on);
+let mode="login";
+const MODES={login:["Sign in","Sign in","Welcome back."],register:["Create account","Create account","Your resume is saved to your account."],forgot:["Forgot password","Send code","Enter your account email."],reset:["Reset password","Change password","If that account exists, a code is in the server terminal."]};
+function show(m,note){
+ mode=m;const [title,go,text]=MODES[m];
+ $("ltitle").textContent=title;$("go").textContent=go;$("lnote").textContent=note||text;
+ $("pass").hidden=m==="forgot";$("pass").value="";$("pass").placeholder=m==="reset"?"New password":"Password";
+ $("code").hidden=m!=="reset";$("code").value="";
+ $("forgot").hidden=m!=="login";$("swap").textContent=m==="login"?"Create account":"Back to sign in";
+ $("login").className="";$("login").hidden=false;lock(true);
+}
+function wrong(text){$("lnote").textContent=text;const c=$("card");c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake")}
+async function enter(){
+ const saved=(await api("resume")).resume;
+ data=saved||copy(sample);past.length=0;$("undo").disabled=true;$("msg").textContent="";form();preview();check();
+ $("login").className="out";lock(false);setTimeout(()=>{if($("login").className)$("login").hidden=true},600);
+}
+$("go").onclick=async()=>{
+ const email=$("user").value,password=$("pass").value,code=$("code").value;
+ $("go").disabled=true;
+ try{
+  const result=await api(mode,"POST",{email,password,code});
+  if(mode=== "forgot")show("reset",result.code?"Development reset code: "+result.code:"If that account exists, check the server terminal for the code.");
+  else if(mode=== "reset")show("login","Password changed. Sign in with the new one.");
+  else await enter();
+ }catch(e){wrong(e.message)}
+ $("go").disabled=false;
+};
+["user","pass","code"].forEach(id=>$(id).onkeydown=e=>{if(e.key==="Enter")$("go").click()});
+$("forgot").onclick=()=>show("forgot");
+$("swap").onclick=()=>show(mode==="login"?"register":"login");
+$("signout").onclick=async()=>{await flush();try{await api("logout","POST")}catch(e){}show("login")};
+let stars=0;
+function paint(){[...$("stars").children].forEach((b,i)=>{b.textContent=i<stars?"★":"☆";b.setAttribute("aria-pressed",i<stars)})}
+for(let i=1;i<=5;i++){const b=el("button");b.setAttribute("aria-label",i+" stars");b.onclick=()=>{stars=i;paint()};$("stars").append(b)}
+paint();
+function showRatings(r){
+ $("avg").textContent=r.count?"Average "+r.average+" out of 5 from "+r.count+" rating(s).":"No ratings yet.";
+ $("reviews").textContent="";r.reviews.forEach(x=>$("reviews").append(el("p","★".repeat(x.stars)+" "+x.comment,"box")));
+}
+$("rate").onclick=async()=>{
+ $("rating").hidden=false;lock(true);$("rmsg").textContent="";$("comment").value="";stars=0;paint();
+ try{showRatings(await api("ratings"))}catch(e){$("rmsg").textContent=e.message}
+};
+$("back").onclick=()=>{$("rating").hidden=true;lock(false)};
+$("send").onclick=async()=>{
+ try{showRatings(await api("ratings","POST",{stars,comment:$("comment").value}));$("rmsg").textContent="Thanks for your rating."}
+ catch(e){$("rmsg").textContent=e.message}
+};
 </script>
 </body>
 </html>
